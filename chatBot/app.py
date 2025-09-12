@@ -1,59 +1,45 @@
-from flask import Flask, render_template, request, jsonify
-import nltk
-from nltk.stem import WordNetLemmatizer
-from nltk.tokenize import word_tokenize
-from flask_cors import CORS
-nltk.download('punkt')
+import streamlit as st
 
+# Initialize session state
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
 
-app = Flask(__name__)
-CORS(app)
-
-
-# NLTK setup
-nltk.download('punkt')
-nltk.download('wordnet')
-
-app = Flask(__name__)
-lemmatizer = WordNetLemmatizer()
-
-# Sample responses
-responses = {
-    "hello": "Hi there! How can I help you?",
-    "hi": "Hello! How are you?",
-    "how are you": "I'm a bot, but I'm doing fine! How about you?",
-    "what is your name": "I'm PyBot, your friendly chatbot.",
-    "bye": "Goodbye! Have a nice day!"
+# Knowledge base
+knowledge_base = {
+    "hi": "Hello! How can I help you today?",
+    "hello": "Hi there! Ask me anything.",
+    "bye": "Goodbye! Have a nice day!",
+    "how are you": "I'm a bot, but I'm doing great! How about you?",
+    "weather": "I can't check real-time weather, but make sure to stay safe!",
+    "python": "Python is a popular programming language used for web, data, AI, and more.",
+    "java": "Java is a widely-used programming language for enterprise apps.",
 }
 
-# Preprocess input
-def preprocess(text):
-    tokens = word_tokenize(text.lower())
-    tokens = [lemmatizer.lemmatize(token) for token in tokens if token.isalpha()]
-    return tokens
+# Streamlit UI
+st.set_page_config(page_title="💬 Local QA Chatbot", layout="centered")
+st.markdown("<h1 style='text-align:center;'>🤖 Local QA Chatbot</h1>", unsafe_allow_html=True)
 
-# Generate response
-def chatbot_response(user_input):
-    user_tokens = preprocess(user_input)
-    for word in user_tokens:
-        if word in responses:
-            return responses[word]
-    return "Sorry, I don't understand. Can you rephrase?"
+# User input
+user_input = st.text_input("💬 Type your message and press Enter:").lower()
 
-# Flask routes
-@app.route("/")
-def home():
-    return render_template("index.html")
+# Function to get answer
+def get_answer(question):
+    for key in knowledge_base:
+        if key in question:
+            return knowledge_base[key]
+    return "Sorry, I don't know the answer to that yet."
 
-@app.route("/get")
-def get_bot_response():
-    user_text = request.args.get('msg')
-    if not user_text:
-        return "Please type something!"
-    
-    response = chatbot_response(user_text)
-    return str(response)  # ensure it’s a string
+# Process input
+if user_input:
+    answer = get_answer(user_input)
+    st.session_state.chat_history.append(("You", user_input))
+    st.session_state.chat_history.append(("Bot", answer))
 
+# Display chat history
+for sender, message in st.session_state.chat_history:
+    st.markdown(f"**{sender}:** {message}")
 
-if __name__ == "__main__":
-    app.run(debug=True)
+st.markdown("---")
+st.markdown("<p style='text-align:center; font-size:13px; color:gray;'>Developed using Python & Streamlit</p>", unsafe_allow_html=True)
+
+# for run the app --> streamlit run app.py
