@@ -1,45 +1,46 @@
-import streamlit as st
+import os
+from dotenv import load_dotenv
+from huggingface_hub import InferenceClient
 
-# Initialize session state
-if "chat_history" not in st.session_state:
-    st.session_state.chat_history = []
+def get_nebius_client():
+    load_dotenv()
+    api_key = os.getenv("NEBIUS_API_KEY")
+    if not api_key:
+        raise RuntimeError("Please set NEBIUS_API_KEY environment variable")
+    client = InferenceClient(provider="nebius", api_key=api_key)
+    return client
 
-# Knowledge base
-knowledge_base = {
-    "hi": "Hello! How can I help you today?",
-    "hello": "Hi there! Ask me anything.",
-    "bye": "Goodbye! Have a nice day!",
-    "how are you": "I'm a bot, but I'm doing great! How about you?",
-    "weather": "I can't check real-time weather, but make sure to stay safe!",
-    "python": "Python is a popular programming language used for web, data, AI, and more.",
-    "java": "Java is a widely-used programming language for enterprise apps.",
-}
+def ask_question(client, question: str, model: str = "openai/gpt-oss-20b"):
+    """
+    Send a user question to Nebius via HF InferenceClient and return the answer text.
+    Change `model` to one that Nebius supports (chat/conversational).
+    """
+    resp = client.chat.completions.create(
+        model=model,
+        messages=[
+            {"role": "system", "content": "You are a helpful assistant."},
+            {"role": "user", "content": question}
+        ],
+        temperature=0.7,
+        max_tokens=200,
+    )
 
-# Streamlit UI
-st.set_page_config(page_title="💬 Local QA Chatbot", layout="centered")
-st.markdown("<h1 style='text-align:center;'>🤖 Local QA Chatbot</h1>", unsafe_allow_html=True)
+    message = resp.choices[0].message.content
+    return message
 
-# User input
-user_input = st.text_input("💬 Type your message and press Enter:").lower()
+def chat_loop():
+    client = get_nebius_client()
+    print("Nebius Q/A Chatbot (type 'exit' to quit)")
+    while True:
+        user_input = input("You: ").strip()
+        if user_input.lower() in ("exit", "quit"):
+            print("Bot: Bye!")
+            break
+        try:
+            answer = ask_question(client, user_input)
+            print("Bot:", answer)
+        except Exception as e:
+            print("Bot: Error:", e)
 
-# Function to get answer
-def get_answer(question):
-    for key in knowledge_base:
-        if key in question:
-            return knowledge_base[key]
-    return "Sorry, I don't know the answer to that yet."
-
-# Process input
-if user_input:
-    answer = get_answer(user_input)
-    st.session_state.chat_history.append(("You", user_input))
-    st.session_state.chat_history.append(("Bot", answer))
-
-# Display chat history
-for sender, message in st.session_state.chat_history:
-    st.markdown(f"**{sender}:** {message}")
-
-st.markdown("---")
-st.markdown("<p style='text-align:center; font-size:13px; color:gray;'>Developed using Python & Streamlit</p>", unsafe_allow_html=True)
-
-# for run the app --> streamlit run app.py
+if __name__ == "__main__":
+    chat_loop()

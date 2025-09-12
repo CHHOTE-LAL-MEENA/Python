@@ -65,7 +65,6 @@ def main():
         url = result["data"][0]["url"]
         print("Image URL:", url)
 
-        # अब image डाउनलोड करके UI पर show करेंगे
         img_data = requests.get(url).content
         img = Image.open(BytesIO(img_data))
 
